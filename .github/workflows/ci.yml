@@ -37,6 +37,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LOCAL: "1" # the Makefile uses the SDK this job installs, not the Docker image
+      TEST_DATABASE_URL: postgresql://outbox:outbox@localhost:5432/outbox_test?sslmode=disable
+    services:
+      postgres:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: outbox
+          POSTGRES_PASSWORD: outbox
+          POSTGRES_DB: outbox
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U outbox -d outbox"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -52,9 +67,12 @@ jobs:
       - name: Coverage summary
         run: |
           lcov=packages/outbox_sync/coverage/lcov.info
-          awk -F: '/^LF:/ {found += $2} /^LH:/ {hit += $2}
+          # Hand-written code only: drift's generated file is skipped.
+          awk -F: '/^SF:/ {gen = ($2 ~ /\.g\.dart$/)} !gen && /^LF:/ {found += $2} !gen && /^LH:/ {hit += $2}
             END {printf "Package line coverage: %d%% (%d of %d lines)\n", 100 * hit / found, hit, found}' \
             "$lcov" >> "$GITHUB_STEP_SUMMARY"
+      - name: End to end (two clients, the server and Postgres in Compose, over HTTP)
+        run: make e2e
       - name: pub.dev dry run
         run: make publish-check
       - name: Build the example app for the web

@@ -10,8 +10,10 @@ export 'package:outbox_sync_protocol/outbox_sync_protocol.dart' show JsonMap;
 
 export 'src/backoff.dart';
 export 'src/collection.dart';
+export 'src/http_transport.dart';
 export 'src/ids.dart';
 export 'src/outbox_sync.dart';
 export 'src/resolve.dart' show ConflictInfo, ConflictStrategy;
+export 'src/scheduler.dart';
 export 'src/synced.dart';
 export 'src/transport.dart';

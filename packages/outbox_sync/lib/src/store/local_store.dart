@@ -26,6 +26,9 @@ final class LocalStore {
   final DateTime Function() _now;
   final String Function() _newMutationId;
 
+  /// Called after each local write that queued an edit.
+  void Function()? onWrite;
+
   static const _cursorKey = 'cursor';
   static const _resyncKey = 'resync';
 
@@ -85,6 +88,14 @@ final class LocalStore {
     String collection,
     String id,
     JsonMap? Function(JsonMap? current) change,
+  ) async {
+    if (await _write(collection, id, change)) onWrite?.call();
+  }
+
+  Future<bool> _write(
+    String collection,
+    String id,
+    JsonMap? Function(JsonMap? current) change,
   ) => db.transaction(() async {
     final existing = await row(collection, id);
     final current = existing == null || existing.deleted
@@ -96,12 +107,12 @@ final class LocalStore {
     final JsonMap patch;
     final JsonMap? local;
     if (next == null) {
-      if (current == null) return; // already gone
+      if (current == null) return false; // already gone
       (kind, patch, local) = (MutationKind.delete, const {}, null);
     } else {
       final before = current ?? const <String, Object?>{};
       final fields = diffFields(before, next);
-      if (current != null && fields.isEmpty) return; // nothing changed
+      if (current != null && fields.isEmpty) return false; // nothing changed
       (kind, patch, local) = (
         MutationKind.put,
         fields,
@@ -127,6 +138,7 @@ final class LocalStore {
           ),
         );
     await _enqueue(collection, id, kind, patch, now);
+    return true;
   });
 
   /// Clears the record's conflict, leaving its data as it is.

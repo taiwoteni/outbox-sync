@@ -14,11 +14,19 @@ PROTOCOL := packages/outbox_sync_protocol
 
 ifeq ($(LOCAL),1)
 RUN := sh -c
+DB_RUN := sh -c
+TEST_DATABASE_URL ?= postgresql://outbox:$(or $(POSTGRES_PASSWORD),outbox)@localhost:$(or $(POSTGRES_PORT),55432)/outbox_test?sslmode=disable
+SYNC_SERVER_URL ?= http://localhost:$(or $(APP_PORT),8080)
 else
 RUN := docker run --rm -v "$(CURDIR)":/work -v flutter-pub-cache:/pub-cache $(SDK_IMAGE) sh -c
+# On the Compose network, so tests reach Postgres and the server by service name.
+DB_RUN := docker run --rm --network outbox-sync_default -e TEST_DATABASE_URL -e SYNC_SERVER_URL -v "$(CURDIR)":/work -v flutter-pub-cache:/pub-cache $(SDK_IMAGE) sh -c
+TEST_DATABASE_URL ?= postgresql://outbox:$(or $(POSTGRES_PASSWORD),outbox)@postgres:5432/outbox_test?sslmode=disable
+SYNC_SERVER_URL ?= http://server:8080
 endif
+export TEST_DATABASE_URL SYNC_SERVER_URL
 
-.PHONY: help sdk get generate up down test lint format smoke publish-check build-example bench seed
+.PHONY: help sdk get generate up down test e2e lint format smoke publish-check build-example bench seed
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-14s %s\n", $$1, $$2}'
@@ -38,8 +46,13 @@ up: ## Start the server in Compose and wait until it is healthy
 down: ## Stop the stack and remove its containers
 	docker compose down
 
-test: get ## Run the protocol, package, server and example tests, with coverage for the package
-	$(RUN) '(cd $(PROTOCOL) && dart test) && (cd $(PACKAGE) && dart test --coverage-path=coverage/lcov.info) && (cd server && dart test) && (cd example && flutter test)'
+test: get ## Run the protocol, package, server and example tests; the server's against Postgres too
+	docker compose up -d --wait postgres
+	$(DB_RUN) '(cd $(PROTOCOL) && dart test) && (cd $(PACKAGE) && dart test -x e2e --coverage-path=coverage/lcov.info) && (cd server && dart test) && (cd example && flutter test)'
+
+e2e: get ## Two clients syncing through the real server and Postgres, over HTTP
+	docker compose up -d --build --wait
+	$(DB_RUN) 'cd $(PACKAGE) && dart test --tags e2e'
 
 lint: get ## Definition of Done check, formatting and static analysis
 	./scripts/check-dod.sh

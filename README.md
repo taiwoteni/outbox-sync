@@ -40,8 +40,9 @@ git clone https://github.com/taiwoteni/outbox-sync.git
 cd outbox-sync
 cp .env.example .env
 make sdk     # once: builds the pinned Flutter SDK image
-make up      # the server, at http://localhost:8080
-make test
+make up      # the server and Postgres, at http://localhost:8080
+make test    # every unit and contract test, the server's against Postgres too
+make e2e     # two clients syncing through the real server, over HTTP
 ```
 
 To run the example app on a phone or a desktop, use a local Flutter SDK of the version in `example/pubspec.yaml`:

@@ -1,9 +1,38 @@
-# The reference server. `make up` waits on its health check, and so does CI.
+# The reference server on Postgres. `make up` waits on both health checks, and so does CI.
+name: outbox-sync
+
 services:
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: outbox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-outbox}
+      POSTGRES_DB: outbox
+    ports:
+      # Loopback only, for tests run outside Docker (LOCAL=1).
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U outbox -d outbox"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
   server:
     build:
       context: .
       dockerfile: server/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://outbox:${POSTGRES_PASSWORD:-outbox}@postgres:5432/outbox?sslmode=disable
+      TOMBSTONE_RETENTION_HOURS: ${TOMBSTONE_RETENTION_HOURS:-720}
     ports:
       - "${APP_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata:

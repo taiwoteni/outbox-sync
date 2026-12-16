@@ -6,6 +6,7 @@ import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 
 import 'collection.dart';
 import 'resolve.dart';
+import 'scheduler.dart';
 import 'store/database.dart';
 import 'store/local_store.dart';
 import 'synced.dart';
@@ -17,7 +18,7 @@ typedef SyncReport = ({int pushed, int conflicts, int pulled});
 /// Offline-first sync. Reads and writes go to a local database; [syncNow] pushes the
 /// outbox to the server, then pulls what changed there.
 final class OutboxSync {
-  OutboxSync._(this._store, this._transport, this._collections);
+  OutboxSync._(this._store, this._transport, this._collections, this._now);
 
   /// Opens the store on [executor]. Each collection the app uses must be listed.
   ///
@@ -40,13 +41,18 @@ final class OutboxSync {
       LocalStore(SyncDatabase(executor), now: now),
       transport,
       names,
+      now ?? DateTime.now,
     );
   }
 
   final LocalStore _store;
   final SyncTransport? _transport;
   final Map<String, SyncCollection<Object?>> _collections;
+  final DateTime Function() _now;
   Future<void> _running = Future.value();
+  SyncScheduler? _scheduler;
+  final _statuses = StreamController<SyncStatus>.broadcast();
+  StreamSubscription<SyncStatus>? _forwarding;
 
   /// The most mutations sent in one push.
   static const pushBatchSize = 500;
@@ -72,6 +78,49 @@ final class OutboxSync {
 
   /// The number of edits waiting for the server, as it changes.
   Stream<int> watchPendingCount() => _store.watchPendingCount();
+
+  /// Starts syncing in the background: soon after local writes, at once on
+  /// [setOnline] (true) and [resumed], every [SyncPolicy.interval] otherwise, and
+  /// with growing waits after a failure. Needs a transport.
+  void start({SyncPolicy policy = const SyncPolicy()}) {
+    if (_transport == null) {
+      throw StateError('OutboxSync was opened without a transport');
+    }
+    if (_scheduler != null) return;
+    final scheduler = _scheduler = SyncScheduler(
+      syncNow,
+      policy: policy,
+      now: _now,
+    );
+    _store.onWrite = scheduler.wrote;
+    _forwarding = scheduler.statuses.listen(_statuses.add);
+    scheduler.start();
+  }
+
+  /// Stops background syncing, waiting for a running sync to finish.
+  Future<void> stop() async {
+    final scheduler = _scheduler;
+    if (scheduler == null) return;
+    _scheduler = null;
+    _store.onWrite = null;
+    await scheduler.dispose();
+    await _forwarding?.cancel();
+    _statuses.add(scheduler.status);
+  }
+
+  /// Tells the background sync whether the device is online, as the app's
+  /// connectivity source reports it. While offline nothing is attempted.
+  void setOnline(bool online) => _scheduler?.setOnline(online);
+
+  /// Tells the background sync the app came back to the foreground.
+  void resumed() => _scheduler?.resumed();
+
+  /// The background sync's status.
+  SyncStatus get status =>
+      _scheduler?.status ?? const SyncStatus(activity: SyncActivity.stopped);
+
+  /// The background sync's status as it changes.
+  Stream<SyncStatus> watchStatus() => _statuses.stream;
 
   /// Pushes every queued edit, settling conflicts on the way, then pulls every
   /// change since the last pull. Calls made while one runs wait their turn.
@@ -137,9 +186,12 @@ final class OutboxSync {
   ConflictStrategy _strategyFor(String name) =>
       _collections[name]?.strategy ?? ConflictStrategy.fieldMerge;
 
-  /// Closes the database. Waits for a running sync first.
+  /// Stops background syncing and closes the database. Waits for a running sync
+  /// first.
   Future<void> close() async {
+    await stop();
     await _running;
+    await _statuses.close();
     await _store.db.close();
   }
 }

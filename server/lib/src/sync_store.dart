@@ -77,7 +77,7 @@ final class MemorySyncStore implements SyncStore {
     );
   }
 
-  /// Drops tombstones last changed at or before [through].
+  /// Drops tombstones last changed at or before version [through].
   void pruneTombstones({required int through}) {
     final old = _records.entries
         .where((e) => e.value.deleted && e.value.version <= through)

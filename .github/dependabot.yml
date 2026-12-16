@@ -22,3 +22,9 @@ updates:
       # The Dart image follows the Dart that the pinned Flutter ships; move both together, by hand.
       - dependency-name: dart
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2

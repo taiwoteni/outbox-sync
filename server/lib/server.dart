@@ -3,4 +3,5 @@ library;
 
 export 'src/app.dart';
 export 'src/health.dart';
+export 'src/postgres_store.dart';
 export 'src/sync_store.dart';

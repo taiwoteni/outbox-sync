@@ -8,6 +8,7 @@ environment:
 dependencies:
   outbox_sync_protocol:
     path: ../packages/outbox_sync_protocol
+  postgres: ^3.7.2
   shelf: ^1.4.3
   shelf_router: ^1.1.5
 
