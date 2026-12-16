@@ -1,0 +1,29 @@
+name: example
+description: An example Flutter app for outbox_sync.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+  # The one pinned Flutter version for the whole repo: CI installs it, and `make sdk` builds it.
+  flutter: 3.50.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  outbox_sync:
+    path: ../packages/outbox_sync
+
+# The example sits outside the Dart workspace, so it points at the protocol package here too.
+dependency_overrides:
+  outbox_sync_protocol:
+    path: ../packages/outbox_sync_protocol
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

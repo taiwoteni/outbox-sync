@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (checksum verified)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$tarball"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $tarball\$" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+      - name: Scan full history
+        run: ./gitleaks git --redact --verbose .
+
+  checks:
+    name: Analyze, test and publish dry run
+    runs-on: ubuntu-latest
+    env:
+      LOCAL: "1" # the Makefile uses the SDK this job installs, not the Docker image
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: example/pubspec.yaml # environment: flutter, the one pinned version
+          cache: true
+      - name: Lint (Definition of Done, format, analyze)
+        run: make lint
+      - name: Generated code is current
+        run: make generate && git diff --exit-code -- packages/outbox_sync/lib
+      - name: Tests with coverage
+        run: make test
+      - name: Coverage summary
+        run: |
+          lcov=packages/outbox_sync/coverage/lcov.info
+          awk -F: '/^LF:/ {found += $2} /^LH:/ {hit += $2}
+            END {printf "Package line coverage: %d%% (%d of %d lines)\n", 100 * hit / found, hit, found}' \
+            "$lcov" >> "$GITHUB_STEP_SUMMARY"
+      - name: pub.dev dry run
+        run: make publish-check
+      - name: Build the example app for the web
+        run: make build-example
+
+  smoke:
+    name: Compose smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Server in Compose
+        run: ./scripts/smoke.sh

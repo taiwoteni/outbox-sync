@@ -1,0 +1,12 @@
+# The Dart workspace: the two published packages resolve together, with one lockfile.
+# The server and the Flutter example app sit outside it, each with its own lockfile, so the
+# server image holds only the protocol package and never sees drift or SQLite.
+name: workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - packages/outbox_sync
+  - packages/outbox_sync_protocol

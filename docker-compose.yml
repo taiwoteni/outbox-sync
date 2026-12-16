@@ -1,0 +1,9 @@
+# The reference server. `make up` waits on its health check, and so does CI.
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    restart: unless-stopped

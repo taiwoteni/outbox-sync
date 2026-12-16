@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # The generated code is committed, so it must not depend on the build machine.
+          generate_manager: false

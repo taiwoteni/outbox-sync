@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: pub
+    directories: ['/', '/server', '/example']
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+  - package-ecosystem: docker
+    directories: ['/server', '/tool']
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 2
+    ignore:
+      # The Dart image follows the Dart that the pinned Flutter ships; move both together, by hand.
+      - dependency-name: dart
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
