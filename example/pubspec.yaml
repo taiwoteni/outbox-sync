@@ -1,5 +1,5 @@
 name: example
-description: An example Flutter app for outbox_sync.
+description: Two devices side by side, syncing tasks through outbox_sync.
 publish_to: none
 version: 1.0.0+1
 
@@ -11,9 +11,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  drift: ^2.36.0
   material_ui: ^1.14.0
   outbox_sync:
     path: ../packages/outbox_sync
+  outbox_sync_protocol: ^0.1.0
+  # Pinned exactly: web/sqlite3.wasm must come from the same release, and
+  # tool/fetch-sqlite-wasm.sh fetches that one.
+  sqlite3: 3.9.3
 
 # The example sits outside the Dart workspace, so it points at the protocol package here too.
 dependency_overrides:

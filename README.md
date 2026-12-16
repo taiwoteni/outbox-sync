@@ -27,7 +27,7 @@ flowchart LR
 | `packages/outbox_sync/` | The client package: local store, outbox, sync and conflict strategies. Published to pub.dev |
 | `packages/outbox_sync_protocol/` | The wire format both sides share. Published to pub.dev |
 | `server/` | The reference server, on shelf |
-| `example/` | A Flutter app that uses the package |
+| `example/` | The demo: two devices side by side, each with its own database and network switch. Served as a web page by Compose |
 
 More detail in [docs/architecture.md](docs/architecture.md).
 
@@ -40,16 +40,26 @@ git clone https://github.com/taiwoteni/outbox-sync.git
 cd outbox-sync
 cp .env.example .env
 make sdk     # once: builds the pinned Flutter SDK image
-make up      # the server and Postgres, at http://localhost:8080
+make up      # the demo at http://localhost:8081, the server at :8080, and Postgres
 make test    # every unit and contract test, the server's against Postgres too
 make e2e     # two clients syncing through the real server, over HTTP
 ```
 
-To run the example app on a phone or a desktop, use a local Flutter SDK of the version in `example/pubspec.yaml`:
+`docker compose up` on its own starts the same stack. The first build takes a few minutes, because it compiles the demo with Flutter.
 
-```sh
-cd example && flutter run
-```
+## The demo
+
+Two devices, Phone and Laptop, on one page. Each has its own SQLite database, running in the browser as WebAssembly, and its own network switch. They share nothing but the server. Five starter tasks walk through what to try.
+
+Turn the Phone's network off and edit there: its edits wait in the outbox, marked pending.
+
+![Phone offline with two edits waiting; the Laptop up to date](docs/images/demo-offline.png)
+
+Rename the same task on the Laptop, then turn the Phone's network back on. Its two edits reach the server in order. The task it ticked off merges cleanly. The rename clashes, so the Laptop's title stays and the Phone keeps its own in a conflict you settle with one tap: keep theirs or keep mine.
+
+![After reconnecting: one task merged, one renamed on both devices and marked as a conflict](docs/images/demo-conflict.png)
+
+The app is in [example/](example/), with notes on how it's built in [example/README.md](example/README.md).
 
 ## The numbers
 

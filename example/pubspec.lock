@@ -74,7 +74,7 @@ packages:
     source: hosted
     version: "1.1.8"
   drift:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: drift
       sha256: "3b39fd2295fde089c0f7d7d5798ff53b75eea8155c808d9b37a345a1c0123f8d"
@@ -264,7 +264,7 @@ packages:
     source: path
     version: "0.1.0"
   outbox_sync_protocol:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "../packages/outbox_sync_protocol"
       relative: true
@@ -324,7 +324,7 @@ packages:
     source: hosted
     version: "1.10.2"
   sqlite3:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: sqlite3
       sha256: "8efa54b108f59226dbbadde218c7949e87ebccbe29eb9fa69d3dede486cb1e7d"

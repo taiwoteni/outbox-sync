@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:outbox_sync/outbox_sync.dart';
 import 'package:test/test.dart';
 
-import 'support/fake_server.dart';
+import 'package:outbox_sync/testing.dart';
+
 import 'support/task.dart';
 
 /// Every pairing of a local change and a racing server change, under each strategy.
@@ -144,7 +145,7 @@ void main() {
           '${strategy.name}: local "$localLabel" against server "$serverLabel"',
           () async {
             final expected = expectations[key]!;
-            final fake = FakeServer();
+            final fake = MemorySyncServer();
             final (a, aTasks) = _device(fake, strategy);
             final (b, bTasks) = _device(fake, strategy);
 
@@ -185,7 +186,7 @@ void main() {
     }
 
     test('${strategy.name}: both devices create the same id offline', () async {
-      final fake = FakeServer();
+      final fake = MemorySyncServer();
       final (a, aTasks) = _device(fake, strategy);
       final (b, bTasks) = _device(fake, strategy);
       await aTasks.put('a', const Task(title: 'From A'));
@@ -214,12 +215,12 @@ void main() {
 }
 
 (OutboxSync, CollectionStore<Task>) _device(
-  FakeServer server,
+  MemorySyncServer server,
   ConflictStrategy strategy,
 ) {
   final collection = tasksWith(strategy);
   final client = openClient(
-    transport: FakeTransport(server),
+    transport: MemoryTransport(server),
     collection: collection,
   );
   addTearDown(client.close);

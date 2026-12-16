@@ -3,6 +3,8 @@
 **/.dart_tool
 **/build
 **/coverage
-example
+example/android
+example/ios
+example/web/sqlite3.wasm
 docs
 .env

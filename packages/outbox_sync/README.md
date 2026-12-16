@@ -47,6 +47,18 @@ The server applies an edit only if the record is still at the version the edit w
 
 Under either strategy, a delete beats an edit, whichever side it came from.
 
+## Testing your app
+
+`package:outbox_sync/testing.dart` has an in-memory server with the reference server's rules, so tests can sync several clients without a network:
+
+```dart
+import 'package:outbox_sync/testing.dart';
+
+final server = MemorySyncServer();
+final phone = OutboxSync.open(executor: NativeDatabase.memory(), collections: [tasks], transport: server.transport);
+final laptop = OutboxSync.open(executor: NativeDatabase.memory(), collections: [tasks], transport: server.transport);
+```
+
 ## Learn more
 
 The source, the decision records, the reference server and the example app are in the [repository](https://github.com/taiwoteni/outbox-sync).

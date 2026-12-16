@@ -7,18 +7,19 @@ import 'package:outbox_sync/src/store/local_store.dart';
 import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 import 'package:test/test.dart';
 
-import 'support/fake_server.dart';
+import 'package:outbox_sync/testing.dart';
+
 import 'support/task.dart';
 
 void main() {
-  late FakeServer server;
-  late FakeTransport transport;
+  late MemorySyncServer server;
+  late MemoryTransport transport;
   late OutboxSync client;
   late CollectionStore<Task> store;
 
   setUp(() {
-    server = FakeServer();
-    transport = FakeTransport(server);
+    server = MemorySyncServer();
+    transport = MemoryTransport(server);
     client = openClient(transport: transport);
     store = client.collection(tasks);
   });

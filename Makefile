@@ -40,7 +40,7 @@ get: ## Fetch dependencies for the workspace, the server and the example app, fr
 generate: get ## Regenerate the drift code (committed, so pub.dev users get it)
 	$(RUN) 'cd $(PACKAGE) && dart run build_runner build'
 
-up: ## Start the server in Compose and wait until it is healthy
+up: ## Start the demo page, the server and Postgres, and wait until they are healthy
 	docker compose up -d --build --wait
 
 down: ## Stop the stack and remove its containers
@@ -51,7 +51,7 @@ test: get ## Run the protocol, package, server and example tests; the server's a
 	$(DB_RUN) '(cd $(PROTOCOL) && dart test) && (cd $(PACKAGE) && dart test -x e2e --coverage-path=coverage/lcov.info) && (cd server && dart test) && (cd example && flutter test)'
 
 e2e: get ## Two clients syncing through the real server and Postgres, over HTTP
-	docker compose up -d --build --wait
+	docker compose up -d --build --wait server
 	$(DB_RUN) 'cd $(PACKAGE) && dart test --tags e2e'
 
 matrix: get ## Run the conflict matrix and write docs/conflict-matrix.md
@@ -64,20 +64,20 @@ lint: get ## Definition of Done check, formatting and static analysis
 format: ## Format all Dart code
 	$(RUN) 'dart format .'
 
-smoke: ## Server in Compose: call it, restart it, tear it down
+smoke: ## Whole stack in Compose: check the page, call the server, restart it, tear it down
 	./scripts/smoke.sh
 
 publish-check: get ## pub.dev dry run of both packages (see docs/publishing.md)
 	$(RUN) '(cd $(PROTOCOL) && dart pub publish --dry-run) && (cd $(PACKAGE) && dart pub publish --dry-run)'
 
-build-example: get ## Build the example app for the web
-	$(RUN) 'cd example && flutter build web --release'
+build-example: get ## Build the example app for the web (fetches web/sqlite3.wasm, checked by sha256)
+	$(RUN) './tool/fetch-sqlite-wasm.sh && cd example && flutter build web --release'
 
 bench: get ## Time the sync of 1,000 and 10,000 queued edits, on a separate stack that is removed after
-	APP_PORT=18080 POSTGRES_PORT=55433 docker compose -p outbox-sync-bench up -d --build --wait
+	APP_PORT=18080 POSTGRES_PORT=55433 docker compose -p outbox-sync-bench up -d --build --wait server
 	docker run --rm --network outbox-sync-bench_default -v "$(CURDIR)":/work -v flutter-pub-cache:/pub-cache $(SDK_IMAGE) sh -c \
 	  'dart run bench/bin/bench.dart --server http://server:8080 --database "postgresql://outbox:$(or $(POSTGRES_PASSWORD),outbox)@postgres:5432/outbox?sslmode=disable" --out docs/benchmark-results.md' \
 	  ; status=$$?; APP_PORT=18080 POSTGRES_PORT=55433 docker compose -p outbox-sync-bench down -v; exit $$status
 
-seed: ## Load demo data
-	@echo "No seed data yet."
+seed: ## Load the demo tasks again (the page does it on start; existing tasks are left alone)
+	docker compose exec web /docker-entrypoint.d/40-seed-demo.sh

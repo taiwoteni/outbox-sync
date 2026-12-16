@@ -6,11 +6,12 @@ import 'package:outbox_sync/outbox_sync.dart';
 import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 import 'package:test/test.dart';
 
-import 'support/fake_server.dart';
+import 'package:outbox_sync/testing.dart';
+
 import 'support/task.dart';
 
-/// Routes requests to a [FakeServer] the way the reference server does.
-MockClient serverClient(FakeServer server, {List<http.Request>? log}) =>
+/// Routes requests to a [MemorySyncServer] the way the reference server does.
+MockClient serverClient(MemorySyncServer server, {List<http.Request>? log}) =>
     MockClient((request) async {
       log?.add(request);
       return switch ((request.method, request.url.path)) {
@@ -41,7 +42,7 @@ void main() {
   test(
     'pushes and pulls through the server routes, under a base path',
     () async {
-      final server = FakeServer();
+      final server = MemorySyncServer();
       final log = <http.Request>[];
       final transport = HttpSyncTransport(
         Uri.parse('https://sync.example/api'),
@@ -128,7 +129,7 @@ void main() {
   });
 
   test('start syncs in the background after a local write', () async {
-    final server = FakeServer();
+    final server = MemorySyncServer();
     final client = openClient(
       transport: HttpSyncTransport(
         Uri.parse('https://sync.example/api'),

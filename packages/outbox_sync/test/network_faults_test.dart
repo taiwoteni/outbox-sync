@@ -5,7 +5,8 @@ import 'package:outbox_sync/outbox_sync.dart';
 import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 import 'package:test/test.dart';
 
-import 'support/fake_server.dart';
+import 'package:outbox_sync/testing.dart';
+
 import 'support/faulty_transport.dart';
 import 'support/task.dart';
 
@@ -26,9 +27,9 @@ void main() {
     for (var seed = 1; seed <= 40; seed++) {
       test('every queued edit is applied exactly once, in order (seed $seed)', () async {
         final random = Random(seed);
-        final server = FakeServer();
+        final server = MemorySyncServer();
         final transport = FaultyTransport(
-          FakeTransport(server),
+          MemoryTransport(server),
           seed: seed,
           faultRate: 0.4,
         );
@@ -97,13 +98,13 @@ void main() {
           '${strategy.name}: all devices converge on the server state (seed $seed)',
           () async {
             final random = Random(seed * 7919);
-            final server = FakeServer();
+            final server = MemorySyncServer();
             final collection = tasksWith(strategy);
             final devices = [
               for (var d = 0; d < 3; d++)
                 () {
                   final transport = FaultyTransport(
-                    FakeTransport(server),
+                    MemoryTransport(server),
                     seed: seed * 10 + d,
                   );
                   final client = openClient(
@@ -180,8 +181,8 @@ void main() {
   });
 
   test('a flapping connection still delivers everything, once', () async {
-    final server = FakeServer();
-    final flapping = _Flapping(FakeTransport(server));
+    final server = MemorySyncServer();
+    final flapping = _Flapping(MemoryTransport(server));
     final client = openClient(transport: flapping);
     addTearDown(client.close);
     final store = client.collection(tasks);

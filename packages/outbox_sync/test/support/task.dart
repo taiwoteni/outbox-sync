@@ -38,13 +38,15 @@ final class Task {
   String toString() => 'Task($title, done: $done, note: $note)';
 }
 
-SyncCollection<Task> tasksWith(ConflictStrategy strategy) =>
-    SyncCollection<Task>(
-      name: 'tasks',
-      fromJson: Task.fromJson,
-      toJson: (t) => t.toJson(),
-      strategy: strategy,
-    );
+SyncCollection<Task> tasksWith(
+  ConflictStrategy strategy, {
+  String name = 'tasks',
+}) => SyncCollection<Task>(
+  name: name,
+  fromJson: Task.fromJson,
+  toJson: (t) => t.toJson(),
+  strategy: strategy,
+);
 
 final tasks = tasksWith(ConflictStrategy.fieldMerge);
 

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import 'package:outbox_sync/outbox_sync.dart';
+import '../transport.dart';
+
 import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 
-/// An in-memory server with the reference server's rules, for client tests.
-final class FakeServer {
+/// A sync server in memory, with the reference server's rules: for testing an app's
+/// sync without a network or a database. Connect clients through [transport].
+final class MemorySyncServer {
   int _sequence = 0;
   final _records = <(String, String), ServerRecord>{};
   final _applied = <String, int>{};
@@ -16,6 +18,9 @@ final class FakeServer {
   /// The highest version among pruned tombstones. A client whose cursor is older
   /// may have missed a delete, so it is told to resync.
   int pruneHorizon = 0;
+
+  /// A new transport to this server, for one client.
+  MemoryTransport get transport => MemoryTransport(this);
 
   /// The current record, or null.
   ServerRecord? record(String collection, String id) =>
@@ -96,12 +101,14 @@ final class FakeServer {
   }
 }
 
-/// A transport to a [FakeServer] that sends every message through its JSON form,
-/// as HTTP would.
-final class FakeTransport implements SyncTransport {
-  FakeTransport(this.server);
+/// A transport to a [MemorySyncServer] that sends every message through its JSON
+/// form, as HTTP would, so encoding mistakes show up in tests.
+final class MemoryTransport implements SyncTransport {
+  /// Creates a transport to [server].
+  MemoryTransport(this.server);
 
-  final FakeServer server;
+  /// The server it talks to.
+  final MemorySyncServer server;
 
   /// Pushes sent, for assertions.
   final pushes = <PushRequest>[];

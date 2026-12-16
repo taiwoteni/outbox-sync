@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Starts the server and Postgres in Compose, pushes and pulls through them, restarts the
-# server to check the data is still there, and stops the stack again (keeping its volume).
+# Starts the whole stack in Compose (demo page, server, Postgres), checks the page and its
+# proxy, pushes and pulls through the server, restarts it to check the data is still
+# there, and stops the stack again (keeping its volume).
 set -euo pipefail
 
 port="${APP_PORT:-8080}"
 base="http://localhost:${port}"
+web="http://localhost:${WEB_PORT:-8081}"
 id="smoke-$(date +%s)-$$" # unique, so reruns against the same volume still apply
 
 docker compose up -d --build --wait
@@ -18,6 +20,12 @@ push_once() {
 }
 
 [ "$(curl -fsS "$base/health/live")" = "ok" ] || fail "/health/live did not return ok"
+
+# The demo page: the app, SQLite as WebAssembly, and the server behind the same origin.
+content_type() { curl -fsS -o /dev/null -w '%{content_type}' "$1"; }
+case "$(content_type "$web/")" in text/html*) ;; *) fail "the demo page is not served" ;; esac
+case "$(content_type "$web/sqlite3.wasm")" in application/wasm*) ;; *) fail "sqlite3.wasm is not served as application/wasm" ;; esac
+case "$(curl -fsS "$web/sync/pull?cursor=0&limit=500")" in *'"id":"demo-1"'*) ;; *) fail "the page's /sync proxy did not return the seeded demo tasks" ;; esac
 
 first="$(push_once)"
 case "$first" in *'"status":"applied"'*) ;; *) fail "push was not applied: $first" ;; esac
@@ -36,4 +44,4 @@ docker compose up -d --wait >/dev/null
 [ "$(curl -fsS "$base/health/live")" = "ok" ] || fail "not live after a restart"
 case "$(pull)" in *"\"id\":\"$id\""*) ;; *) fail "the record was lost in a restart" ;; esac
 
-echo "smoke test passed: health, push, duplicate, pull, bad request, restart and persistence all behave"
+echo "smoke test passed: demo page, proxy, seed data, health, push, duplicate, pull, bad request, restart and persistence all behave"

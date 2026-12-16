@@ -2,21 +2,22 @@ import 'package:outbox_sync/outbox_sync.dart';
 import 'package:outbox_sync_protocol/outbox_sync_protocol.dart';
 import 'package:test/test.dart';
 
-import 'support/fake_server.dart';
+import 'package:outbox_sync/testing.dart';
+
 import 'support/task.dart';
 
 /// Two devices against one server, for each strategy.
 void main() {
-  late FakeServer server;
+  late MemorySyncServer server;
 
-  setUp(() => server = FakeServer());
+  setUp(() => server = MemorySyncServer());
 
   Future<(OutboxSync, CollectionStore<Task>)> device(
     ConflictStrategy strategy,
   ) async {
     final collection = tasksWith(strategy);
     final client = openClient(
-      transport: FakeTransport(server),
+      transport: MemoryTransport(server),
       collection: collection,
     );
     addTearDown(client.close);
@@ -174,7 +175,7 @@ void main() {
   test(
     'a push whose answer was lost is applied once when sent again',
     () async {
-      final lossy = _LoseFirstAnswer(FakeTransport(server));
+      final lossy = _LoseFirstAnswer(MemoryTransport(server));
       final client = openClient(transport: lossy);
       addTearDown(client.close);
       final store = client.collection(tasks);

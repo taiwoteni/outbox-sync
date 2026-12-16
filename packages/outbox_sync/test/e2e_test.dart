@@ -15,7 +15,8 @@ void main() {
 
   (OutboxSync, CollectionStore<Task>) device(ConflictStrategy strategy) {
     final transport = HttpSyncTransport(Uri.parse(url!));
-    final collection = tasksWith(strategy);
+    // Not the demo's 'tasks': the stack under test may be the one the demo page shows.
+    final collection = tasksWith(strategy, name: 'e2e_tasks');
     final client = openClient(transport: transport, collection: collection);
     addTearDown(() async {
       await client.close();

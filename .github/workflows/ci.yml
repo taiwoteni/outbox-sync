@@ -83,5 +83,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Server in Compose
+      - name: Demo page, server and Postgres in Compose, built from this clean checkout
         run: ./scripts/smoke.sh
