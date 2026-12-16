@@ -26,7 +26,7 @@ SYNC_SERVER_URL ?= http://server:8080
 endif
 export TEST_DATABASE_URL SYNC_SERVER_URL
 
-.PHONY: help sdk get generate up down test e2e lint format smoke publish-check build-example bench seed
+.PHONY: help sdk get generate up down test e2e matrix lint format smoke publish-check build-example bench seed
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-14s %s\n", $$1, $$2}'
@@ -54,6 +54,9 @@ e2e: get ## Two clients syncing through the real server and Postgres, over HTTP
 	docker compose up -d --build --wait
 	$(DB_RUN) 'cd $(PACKAGE) && dart test --tags e2e'
 
+matrix: get ## Run the conflict matrix and write docs/conflict-matrix.md
+	$(RUN) 'cd $(PACKAGE) && MATRIX_REPORT=../../docs/conflict-matrix.md dart test test/conflict_matrix_test.dart'
+
 lint: get ## Definition of Done check, formatting and static analysis
 	./scripts/check-dod.sh
 	$(RUN) 'dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos'
@@ -70,8 +73,11 @@ publish-check: get ## pub.dev dry run of both packages (see docs/publishing.md)
 build-example: get ## Build the example app for the web
 	$(RUN) 'cd example && flutter build web --release'
 
-bench: ## Run the benchmark behind the README's number
-	@echo "No benchmark yet. Add one and record the result in the README."
+bench: get ## Time the sync of 1,000 and 10,000 queued edits, on a separate stack that is removed after
+	APP_PORT=18080 POSTGRES_PORT=55433 docker compose -p outbox-sync-bench up -d --build --wait
+	docker run --rm --network outbox-sync-bench_default -v "$(CURDIR)":/work -v flutter-pub-cache:/pub-cache $(SDK_IMAGE) sh -c \
+	  'dart run bench/bin/bench.dart --server http://server:8080 --database "postgresql://outbox:$(or $(POSTGRES_PASSWORD),outbox)@postgres:5432/outbox?sslmode=disable" --out docs/benchmark-results.md' \
+	  ; status=$$?; APP_PORT=18080 POSTGRES_PORT=55433 docker compose -p outbox-sync-bench down -v; exit $$status
 
 seed: ## Load demo data
 	@echo "No seed data yet."

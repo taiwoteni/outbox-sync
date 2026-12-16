@@ -8,5 +8,6 @@ environment:
   sdk: ^3.14.3
 
 workspace:
+  - bench
   - packages/outbox_sync
   - packages/outbox_sync_protocol

@@ -1,0 +1,15 @@
+name: outbox_sync_bench
+description: Measures how long outbox_sync takes to sync a queue of edits after reconnecting. Not published.
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+resolution: workspace
+
+dependencies:
+  args: ^2.7.0
+  drift: ^2.36.0
+  outbox_sync: ^0.1.0
+  outbox_sync_protocol: ^0.1.0
+  postgres: ^3.7.2

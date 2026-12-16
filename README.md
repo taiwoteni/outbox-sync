@@ -51,13 +51,20 @@ To run the example app on a phone or a desktop, use a local Flutter SDK of the v
 cd example && flutter run
 ```
 
-## The number
+## The numbers
 
-<!-- One hard number: a benchmark, a tested invariant, or a measured latency. -->
+**32 of 32 conflict cases pass**: every pairing of a local change (edit a field, make the same edit as the server, two queued edits, delete) against a racing server change (edit the same field, edit another field, delete), under both strategies, plus two devices creating the same record offline. Each expected result is written out by hand. See [docs/conflict-matrix.md](docs/conflict-matrix.md).
 
-| Metric | Result | How it was measured |
-| --- | --- | --- |
-| | | Machine, conditions, and the exact command |
+**10,000 edits queued offline sync in 6.1 s after reconnecting, or 9.1 s with 100 ms added to each request.** The time covers every push and the pull after them, through the reference server into Postgres, with each edit checked as applied exactly once.
+
+| Queued edits | Added latency | Sync time (median) | Edits per second | Requests | Range of 3 runs | Time to queue them |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| 1,000 | 0 ms | 0.64 s | 1,558 | 3 | 0.61 s to 0.75 s | 1.38 s |
+| 1,000 | 100 ms | 0.97 s | 1,033 | 3 | 0.96 s to 1.04 s | 1.22 s |
+| 10,000 | 0 ms | 6.10 s | 1,638 | 25 | 5.97 s to 6.38 s | 13.67 s |
+| 10,000 | 100 ms | 9.05 s | 1,105 | 25 | 8.96 s to 9.25 s | 14.47 s |
+
+How it was measured: `make bench`, on an Apple M3 Pro with Docker Desktop (12 CPUs, 8 GB), with the client, server and Postgres in containers on one machine. Each run empties the server database and the client's SQLite file first. A quarter of the edits create records and the rest change them, three edits per record. About three quarters of the sync time is spent waiting on the server, which runs four statements per edit.
 
 ## Failure modes and limits
 

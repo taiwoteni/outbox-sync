@@ -9,6 +9,10 @@ final class FakeServer {
   final _records = <(String, String), ServerRecord>{};
   final _applied = <String, int>{};
 
+  /// How many times a pushed mutation was applied. With deduplication working, each
+  /// mutation id counts once however often it arrives.
+  int get appliedCount => _applied.length;
+
   /// The highest version among pruned tombstones. A client whose cursor is older
   /// may have missed a delete, so it is told to resync.
   int pruneHorizon = 0;
