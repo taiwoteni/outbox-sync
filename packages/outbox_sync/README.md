@@ -47,6 +47,8 @@ The server applies an edit only if the record is still at the version the edit w
 
 Under either strategy, a delete beats an edit, whichever side it came from.
 
+The [conflicts guide](https://github.com/taiwoteni/outbox-sync/blob/main/docs/conflicts.md) walks through a conflict step by step, with diagrams.
+
 ## Testing your app
 
 `package:outbox_sync/testing.dart` has an in-memory server with the reference server's rules, so tests can sync several clients without a network:

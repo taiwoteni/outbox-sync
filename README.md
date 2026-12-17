@@ -78,17 +78,26 @@ How it was measured: `make bench`, on an Apple M3 Pro with Docker Desktop (12 CP
 
 ## Failure modes and limits
 
-<!-- The two or three that matter most. The full list is in docs/failure-modes.md. -->
+- **A push the server refuses every time blocks the device's sync.** For example, after one side upgrades to a protocol the other can't read. The oldest edits can't leave, so nothing behind them is pushed and pulls stop too. The status shows the error and the retry count; nothing is dropped.
+- **Pushes are applied one at a time, server-wide.** That keeps the pull cursor exact, and caps throughput: about 1,600 edits a second on one machine. Not tested with more than one server instance.
+- **A device that loses its database loses the edits it hadn't pushed.** Everything else comes back with a full pull. Keep the database in a file.
 
-See [docs/failure-modes.md](docs/failure-modes.md).
+The full list, with what happens when the network drops, Postgres goes down or a device is away for over 30 days, is in [docs/failure-modes.md](docs/failure-modes.md). How conflicts are settled, with diagrams, is in [docs/conflicts.md](docs/conflicts.md).
 
 ## Decisions
 
-Recorded in [docs/decisions/](docs/decisions/), one file per decision.
+- [0002](docs/decisions/0002-cursor-from-one-server-sequence.md): the pull cursor is one server sequence, with writes committed in order
+- [0003](docs/decisions/0003-field-merge-by-default.md): field merge is the default, and a clash keeps the server's value
+- [0004](docs/decisions/0004-deletes-are-tombstones-and-win.md): deletes are tombstones, a delete beats an edit, and tombstones expire
+- [0005](docs/decisions/0005-no-device-clocks.md): no device clock decides anything
+- [0006](docs/decisions/0006-outbox-keeps-every-edit.md): the outbox keeps every edit, in order, each applied once
 
 ## Future work
 
-<!-- Anything from the "won't build" list goes here, not into the code. -->
+- Batch the server's reads per push. Each edit costs four statements today, and three quarters of sync time is spent on the server.
+- A cursor per partition, or pulls bounded by the oldest open transaction, so pushes need not take one server-wide lock.
+- Accounts, and records scoped to them, on the reference server.
+- Out of scope on purpose: CRDTs, end-to-end encryption, and a production sync backend.
 
 ## Licence
 

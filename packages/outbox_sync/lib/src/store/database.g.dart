@@ -267,7 +267,10 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, RecordRow> {
 }
 
 class RecordRow extends DataClass implements Insertable<RecordRow> {
+  /// The collection's name, as in `SyncCollection.name`.
   final String collection;
+
+  /// The record's id, unique within its collection.
   final String id;
 
   /// The record as the app sees it, as JSON: the server's copy plus pending edits.
@@ -844,8 +847,14 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
 
   /// The client-made id the server deduplicates on.
   final String mutationId;
+
+  /// The collection of the record edited.
   final String collection;
+
+  /// The id of the record edited.
   final String recordId;
+
+  /// Whether the edit sets fields or deletes the record.
   final MutationKind kind;
 
   /// The fields this edit set, as JSON. `{}` for a delete.
@@ -1187,7 +1196,10 @@ class $MetaTable extends Meta with TableInfo<$MetaTable, MetaRow> {
 }
 
 class MetaRow extends DataClass implements Insertable<MetaRow> {
+  /// The value's name.
   final String key;
+
+  /// The value, as text.
   final String value;
   const MetaRow({required this.key, required this.value});
   @override

@@ -22,6 +22,7 @@ linter:
     - close_sinks
     - prefer_final_locals
     - prefer_single_quotes
+    - public_member_api_docs
     - test_types_in_equals
     - throw_in_finally
     - unawaited_futures

@@ -192,6 +192,57 @@ void main() {
       expect((await store.get('a'))?.state, SyncState.synced);
     },
   );
+
+  group('after the retention window', () {
+    test(
+      'an edit resent once its id is forgotten conflicts, and changes nothing',
+      () async {
+        final store = openClient(
+          transport: _LoseFirstAnswer(MemoryTransport(server)),
+        );
+        addTearDown(store.close);
+        final tasks = store.collection(tasksWith(ConflictStrategy.fieldMerge));
+        await tasks.put('a', const Task(title: 'Buy milk'));
+
+        // Applied, but the answer is lost. The id is pruned before the retry.
+        await expectLater(store.syncNow(), throwsA(isA<StateError>()));
+        server.forgetMutationIds();
+        final report = await store.syncNow();
+
+        expect(report.conflicts, 1);
+        expect(await store.watchPendingCount().first, 0);
+        expect(server.record('tasks', 'a')?.version, 1);
+        final record = await tasks.get('a');
+        expect(record?.value, const Task(title: 'Buy milk'));
+        expect(record?.state, SyncState.synced);
+      },
+    );
+
+    test(
+      'restoring a record whose tombstone was pruned shows the conflict again',
+      () async {
+        final (phone, phoneTasks) = await device(ConflictStrategy.fieldMerge);
+        final (laptop, laptopTasks) = await device(ConflictStrategy.fieldMerge);
+        await phoneTasks.put('a', const Task(title: 'Buy milk'));
+        await phone.syncNow();
+        await laptop.syncNow();
+        await phoneTasks.delete('a');
+        await laptopTasks.update('a', (t) => t.copyWith(done: true));
+        await phone.syncNow();
+        await laptop.syncNow();
+        expect((await laptopTasks.get('a'))?.conflict?.deletedRemotely, isTrue);
+
+        server.pruneTombstones();
+        await laptopTasks.restoreConflict('a');
+        await laptop.syncNow();
+
+        final record = await laptopTasks.get('a');
+        expect(record?.deleted, isTrue);
+        expect(record?.conflict?.deletedRemotely, isTrue);
+        expect(server.record('tasks', 'a'), isNull);
+      },
+    );
+  });
 }
 
 /// Delivers the first push to the server, then fails as if the answer was lost.

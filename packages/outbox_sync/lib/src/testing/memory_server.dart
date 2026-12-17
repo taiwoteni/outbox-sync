@@ -91,6 +91,10 @@ final class MemorySyncServer {
     );
   }
 
+  /// Forgets every applied mutation id, as the retention job does with old ones. A
+  /// mutation sent again after this meets a conflict instead of a duplicate.
+  void forgetMutationIds() => _applied.clear();
+
   /// Drops every tombstone, as the retention job does.
   void pruneTombstones() {
     final tombstones = _records.entries.where((e) => e.value.deleted).toList();

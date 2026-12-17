@@ -14,7 +14,10 @@ class Records extends Table {
   @override
   String get tableName => 'outbox_sync_records';
 
+  /// The collection's name, as in `SyncCollection.name`.
   TextColumn get collection => text()();
+
+  /// The record's id, unique within its collection.
   TextColumn get id => text()();
 
   /// The record as the app sees it, as JSON: the server's copy plus pending edits.
@@ -66,8 +69,13 @@ class Outbox extends Table {
   /// The client-made id the server deduplicates on.
   TextColumn get mutationId => text().unique()();
 
+  /// The collection of the record edited.
   TextColumn get collection => text()();
+
+  /// The id of the record edited.
   TextColumn get recordId => text()();
+
+  /// Whether the edit sets fields or deletes the record.
   TextColumn get kind => textEnum<MutationKind>()();
 
   /// The fields this edit set, as JSON. `{}` for a delete.
@@ -83,7 +91,10 @@ class Meta extends Table {
   @override
   String get tableName => 'outbox_sync_meta';
 
+  /// The value's name.
   TextColumn get key => text()();
+
+  /// The value, as text.
   TextColumn get value => text()();
 
   @override

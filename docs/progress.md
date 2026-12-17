@@ -2,6 +2,14 @@
 
 One entry per week, newest first. On Monday write three outcomes; on Friday mark each done or not, with a line on why.
 
+## Week of 2026-12-14 (days 16 to 19)
+
+- [x] Five decision records: the cursor (0002), field merge by default (0003), deletes (0004), no device clocks (0005), the outbox (0006).
+- [x] Architecture, failure modes and the conflicts guide, with diagrams; the README's failure modes, decisions and future work filled in.
+- [x] Every public member of the packages documented, with the `public_member_api_docs` lint on so it stays that way.
+
+Notes: writing the failure modes turned up two claims I had only reasoned about: an edit resent after its id is pruned settles to no change, and a restore after its tombstone is pruned shows the conflict again. Both are tests now. Writing the conflicts guide caught a wrong sentence of mine about last write wins: it overwrites fields only the server changed, which the matrix already expected. Next: publish both packages, tag v0.1.0, and the case study.
+
 ## Week of 2026-12-14 (days 13 to 15)
 
 - [x] Demo app: Phone and Laptop side by side, each with its own database and network switch, with pending, synced and conflict badges from the watch streams only.
