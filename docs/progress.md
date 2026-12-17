@@ -2,6 +2,14 @@
 
 One entry per week, newest first. On Monday write three outcomes; on Friday mark each done or not, with a line on why.
 
+## Week of 2026-12-14 (days 20 and 21)
+
+- [x] Both packages published to pub.dev at 0.1.0, protocol first, each with a runnable example, topics and a changelog.
+- [x] v0.1.0 tagged, with a GitHub release from the changelog.
+- [x] Case study written: the one lock per push that keeps the pull cursor exact, and the pool of one connection that had hidden the race.
+
+Notes: `dart pub publish` signs in by sending the browser back to a localhost address, which inside the SDK container can't be reached from the host. `make publish` names the container so the address can be passed in with `docker exec … curl`; `docs/publishing.md` has the steps. The first attempt stopped before uploading anything, so publishing is worth checking on pub.dev, not just in the terminal. Next: batching the server's reads per push, the speed-up the benchmark points to.
+
 ## Week of 2026-12-14 (days 16 to 19)
 
 - [x] Five decision records: the cursor (0002), field merge by default (0003), deletes (0004), no device clocks (0005), the outbox (0006).
