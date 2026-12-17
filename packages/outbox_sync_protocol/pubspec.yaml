@@ -3,6 +3,10 @@ description: "The wire format shared by outbox_sync and its reference server: mu
 version: 0.1.0
 repository: https://github.com/taiwoteni/outbox-sync
 issue_tracker: https://github.com/taiwoteni/outbox-sync/issues
+topics:
+  - sync
+  - offline-first
+  - protocol
 
 environment:
   sdk: ^3.14.3

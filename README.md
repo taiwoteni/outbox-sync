@@ -1,6 +1,8 @@
 # outbox_sync
 
 [![CI](https://github.com/taiwoteni/outbox-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/taiwoteni/outbox-sync/actions/workflows/ci.yml)
+[![outbox_sync on pub.dev](https://img.shields.io/pub/v/outbox_sync.svg?label=outbox_sync)](https://pub.dev/packages/outbox_sync)
+[![outbox_sync_protocol on pub.dev](https://img.shields.io/pub/v/outbox_sync_protocol.svg?label=outbox_sync_protocol)](https://pub.dev/packages/outbox_sync_protocol)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Offline-first sync for Dart and Flutter: a local drift store, an ordered outbox, cursor-based pull and per-collection conflict strategies, with a reference server.

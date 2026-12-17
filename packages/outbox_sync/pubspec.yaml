@@ -3,6 +3,13 @@ description: "Offline-first sync for Dart and Flutter: a local drift store, an o
 version: 0.1.0
 repository: https://github.com/taiwoteni/outbox-sync
 issue_tracker: https://github.com/taiwoteni/outbox-sync/issues
+documentation: https://github.com/taiwoteni/outbox-sync/tree/main/docs
+topics:
+  - sync
+  - offline-first
+  - local-first
+  - drift
+  - database
 
 environment:
   sdk: ^3.14.3

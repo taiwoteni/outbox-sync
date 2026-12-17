@@ -1,47 +1,40 @@
 # Publishing to pub.dev
 
-The package in `packages/outbox_sync/` is what gets published. The workspace root, the
-server and the example app are not (`publish_to: none`).
+Two packages are published: `packages/outbox_sync_protocol/` and `packages/outbox_sync/`. The protocol package goes first, because `outbox_sync` depends on it. The workspace root, the server, the bench and the example app are not published (`publish_to: none`).
 
-## Before the first release
-
-- [ ] The name in `packages/outbox_sync/pubspec.yaml` is free: `https://pub.dev/packages/<name>` shows "not found".
-- [ ] `description` is 60 to 180 characters and says what the package does, not how.
-- [ ] `repository` and `issue_tracker` point at this repo.
-- [ ] Up to five `topics`, lowercase, from words people search for.
-- [ ] The package `README.md` opens with what it does, then install and a short example that compiles.
-- [ ] Every public API has a doc comment (`dart doc` shows no "undocumented" warnings you care about).
-- [ ] The package `LICENSE` matches the repo's.
-- [ ] The example app in `example/` runs and shows the package doing its main job.
+Both packages share one version and one tag, `vX.Y.Z`.
 
 ## Every release
 
-1. Move the entries under `Unreleased` in the repo `CHANGELOG.md` to the new version, and add the
-   same lines to `packages/outbox_sync/CHANGELOG.md` (that one is shown on pub.dev).
-2. Set `version:` in `packages/outbox_sync/pubspec.yaml`. Follow semantic versioning: before
-   1.0.0, a breaking change bumps the minor version.
+1. Move the entries under `Unreleased` in the repo `CHANGELOG.md` to the new version, and write the lines that matter to users in each package's `CHANGELOG.md` (those are shown on pub.dev).
+2. Set `version:` in both packages' `pubspec.yaml`, and the constraint `outbox_sync` has on `outbox_sync_protocol`. Follow semantic versioning: before 1.0.0, a breaking change bumps the minor version.
 3. Run the dry run and read every warning:
 
    ```sh
    make publish-check
    ```
 
-   It must end with "Package has 0 warnings." CI runs the same check on every push.
+   Each package must end with "Package has 0 warnings." CI runs the same check on every push.
 4. Commit, tag `vX.Y.Z`, push, and wait for CI to pass on the tag.
-5. Publish from a clean checkout of the tag:
+5. Publish, from that clean checkout:
 
    ```sh
-   cd packages/outbox_sync && dart pub publish
+   make publish
    ```
 
-   The first publish asks you to sign in to pub.dev in a browser. Publishing can't be undone:
-   a version can be retracted within 7 days, but never deleted or replaced.
-6. Once it's live, check the package's pub.dev page: the score, the README rendering and the
-   example tab.
+   It publishes the protocol package, then `outbox_sync`, in one container with the pinned SDK, and asks before each one. Publishing can't be undone: a version can be retracted within 7 days, but never deleted or replaced.
+6. Check both pages on pub.dev: the score, the README, and the Example tab.
+
+## Signing in from the container
+
+The first publish asks you to sign in with Google. Open the link it prints and allow access. Your browser is then sent to `http://localhost:<port>/?code=…` and shows an error: that address is inside the container, not on your machine. Copy the whole address from the browser's address bar, and in a second terminal run:
+
+```sh
+docker exec outbox-sync-publish curl -s '<the address you copied>'
+```
+
+The publish carries on. The sign-in lives only in that container, which is removed when the command ends, so nothing is left on your machine.
 
 ## Publishing from CI instead (optional)
 
-pub.dev can accept releases from GitHub Actions with no stored secret, through OIDC. On the
-package's admin page, enable automated publishing for this repository and a tag pattern such as
-`v{{version}}`, then add a workflow that runs `dart pub publish --force` on tag pushes. Keep the
-manual route above until the first release is out.
+Once both packages exist, pub.dev can accept releases from GitHub Actions with no stored secret, through OIDC. On each package's admin page, enable automated publishing for this repository with the tag pattern `v{{version}}`, then add a workflow that runs `dart pub publish --force` for both packages on tag pushes.

@@ -26,7 +26,7 @@ SYNC_SERVER_URL ?= http://server:8080
 endif
 export TEST_DATABASE_URL SYNC_SERVER_URL
 
-.PHONY: help sdk get generate up down test e2e matrix lint format smoke publish-check build-example bench seed
+.PHONY: help sdk get generate up down test e2e matrix lint format smoke publish-check publish build-example bench seed
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-14s %s\n", $$1, $$2}'
@@ -69,6 +69,11 @@ smoke: ## Whole stack in Compose: check the page, call the server, restart it, t
 
 publish-check: get ## pub.dev dry run of both packages (see docs/publishing.md)
 	$(RUN) '(cd $(PROTOCOL) && dart pub publish --dry-run) && (cd $(PACKAGE) && dart pub publish --dry-run)'
+
+publish: ## Publish both packages to pub.dev: asks you to sign in, and can't be undone (see docs/publishing.md)
+	@git diff --quiet && git diff --cached --quiet || { echo "Commit first: pub.dev gets what is checked in." >&2; exit 1; }
+	docker run --rm -it --name outbox-sync-publish -v "$(CURDIR)":/work -v flutter-pub-cache:/pub-cache $(SDK_IMAGE) sh -c \
+	  'cd /work/$(PROTOCOL) && dart pub publish && cd /work/$(PACKAGE) && dart pub publish'
 
 build-example: get ## Build the example app for the web (fetches web/sqlite3.wasm, checked by sha256)
 	$(RUN) './tool/fetch-sqlite-wasm.sh && cd example && flutter build web --release'
