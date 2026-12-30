@@ -18,7 +18,7 @@ dependencies:
   outbox_sync_protocol: ^0.1.0
   # Pinned exactly: web/sqlite3.wasm must come from the same release, and
   # tool/fetch-sqlite-wasm.sh fetches that one.
-  sqlite3: 3.9.3
+  sqlite3: 3.9.4
 
 # The example sits outside the Dart workspace, so it points at the protocol package here too.
 dependency_overrides:
