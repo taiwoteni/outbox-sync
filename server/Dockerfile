@@ -2,7 +2,7 @@
 # Dart image provides, with no shell and no SDK. Built from the repo root, because the
 # server depends on the protocol package by path. The client package isn't copied: the
 # server never needs drift or SQLite.
-FROM dart:3.14.3 AS build
+FROM dart:3.14.5 AS build
 WORKDIR /app
 
 # Dependencies first, so editing code doesn't refetch them.
