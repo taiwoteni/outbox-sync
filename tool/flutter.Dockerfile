@@ -3,7 +3,7 @@
 # `flutter` run then fetches the Dart SDK for the machine's own architecture (x64 or arm64).
 #
 # Built by `make sdk`. The version comes from example/pubspec.yaml (environment: flutter).
-FROM debian:trixie-20261123-slim
+FROM debian:trixie-20261218-slim
 
 ARG FLUTTER_VERSION
 RUN test -n "$FLUTTER_VERSION" || (echo "FLUTTER_VERSION is required" >&2; exit 1)
